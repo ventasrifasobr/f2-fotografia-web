@@ -19,13 +19,52 @@ export const client = createClient({
 
 const builder = imageUrlBuilder(client)
 
+function getAssetRef(source: SanityImage | string | undefined) {
+  if (!source || typeof source === 'string') return null
+  return source.asset?._ref || null
+}
+
+/**
+ * Builds Sanity image URLs.
+ *
+ * Important:
+ * - When a height is provided, the image is intentionally cropped. This is useful for hero/about images.
+ * - When no height is provided, the image must keep its original proportion. For galleries we use the
+ *   raw asset ref instead of the full image object so Sanity crop/hotspot metadata does not cut the photo.
+ */
 export function imageUrl(source: SanityImage | string | undefined, width = 1200, height?: number) {
   if (!source) return ''
   if (typeof source === 'string') return source
 
-  let image = builder.image(source).width(width).auto('format').quality(90)
-  if (height) image = image.height(height).fit('crop')
-  return image.url()
+  if (height) {
+    return builder.image(source).width(width).height(height).fit('crop').auto('format').quality(90).url()
+  }
+
+  const assetRef = getAssetRef(source)
+  if (assetRef) {
+    return builder.image(assetRef).width(width).fit('max').auto('format').quality(92).url()
+  }
+
+  return builder.image(source).width(width).fit('max').auto('format').quality(92).url()
+}
+
+export function getSanityImageDimensions(source: SanityImage | string | undefined) {
+  if (!source || typeof source === 'string') return null
+
+  const ref = getAssetRef(source)
+  if (!ref) return null
+
+  const match = ref.match(/-(\d+)x(\d+)-/)
+  if (!match) return null
+
+  const width = Number(match[1])
+  const height = Number(match[2])
+
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null
+  }
+
+  return { width, height }
 }
 
 export async function sanityFetch<T>(query: string, params: Record<string, unknown> = {}) {

@@ -1,8 +1,12 @@
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 import { getGalleryBySlug } from '@/lib/queries'
-import { imageUrl } from '@/lib/sanity'
+import { getSanityImageDimensions, imageUrl } from '@/lib/sanity'
+
+const FALLBACK_IMAGE_SIZE = {
+  width: 1400,
+  height: 1800
+}
 
 type GalleryDetailPageProps = {
   params: Promise<{ slug: string }>
@@ -26,28 +30,48 @@ export default async function GalleryDetailPage({ params }: GalleryDetailPagePro
         <p className="mt-4 text-sm uppercase tracking-[0.2em] text-muted">{gallery.city}</p>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-20 lg:px-8">
-        <div className="grid gap-5 md:grid-cols-2">
+      <section className="mx-auto max-w-7xl px-5 pb-20 lg:px-8">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {images.map((image, index) => {
-            const src = imageUrl(image, 1400)
+            const dimensions = getSanityImageDimensions(image) || FALLBACK_IMAGE_SIZE
+            const ratio = dimensions.width / dimensions.height
+            const isLandscape = ratio >= 1.08
+            const isPanoramic = ratio >= 1.65
+            const spanClass = isPanoramic
+              ? 'md:col-span-2 lg:col-span-3'
+              : isLandscape
+                ? 'md:col-span-2'
+                : ''
+            const src = imageUrl(image, isPanoramic ? 2400 : isLandscape ? 2000 : 1400)
+
             return (
-              <div key={`${gallery.slug}-${index}`} className="relative aspect-[4/5] overflow-hidden bg-line">
-                <Image
+              <figure
+                key={`${gallery.slug}-${index}`}
+                className={`overflow-hidden bg-line ${spanClass}`}
+              >
+                {/* img nativo: conserva la proporción real y evita recortes de Next/Image o Sanity crop. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={src}
                   alt={`${gallery.title} imagen ${index + 1}`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover"
-                  priority={index < 2}
+                  width={dimensions.width}
+                  height={dimensions.height}
+                  className="block h-auto w-full max-w-full"
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
                 />
-              </div>
+              </figure>
             )
           })}
         </div>
 
         <div className="mt-14 text-center">
           <WhatsAppButton
-            message={`Hola, vi la galería de ${gallery.title} en F2 Fotografía y me gustaría cotizar mi boda.\n\nFecha de mi boda:\nCiudad:\nLugar del evento:`}
+            message={`Hola, vi la galería de ${gallery.title} en F2 Fotografía y me gustaría cotizar mi boda.
+
+Fecha de mi boda:
+Ciudad:
+Lugar del evento:`}
           >
             Cotizar mi boda
           </WhatsAppButton>

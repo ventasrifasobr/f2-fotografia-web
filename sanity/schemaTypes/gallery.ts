@@ -1,4 +1,5 @@
 import { defineField, defineType } from 'sanity'
+import { BulkImageArrayInput } from '../components/BulkImageArrayInput'
 
 export const gallery = defineType({
   name: 'gallery',
@@ -45,7 +46,11 @@ export const gallery = defineType({
     defineField({
       name: 'images',
       title: 'Fotos de la galería',
+      description: 'Usa el botón de carga masiva para seleccionar varias fotos de una sola vez.',
       type: 'array',
+      components: {
+        input: BulkImageArrayInput
+      },
       of: [
         {
           type: 'image',
