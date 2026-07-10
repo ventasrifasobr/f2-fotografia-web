@@ -17,8 +17,8 @@ export function WhatsAppButton({
 
   const styles =
     variant === 'dark'
-      ? 'bg-ink text-white hover:bg-black'
-      : 'border border-ink text-ink hover:bg-ink hover:text-white'
+      ? 'border border-ink bg-ink text-white shadow-sm hover:bg-black'
+      : 'border border-white bg-white text-ink shadow-lg shadow-black/20 hover:border-accent hover:bg-accent hover:text-white'
 
   return (
     <a
